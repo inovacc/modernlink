@@ -1,0 +1,32 @@
+version: '3'
+
+# The commands of AGENTS.md. The Java 6 JAR and the broker groups stay in docker/ and in .github/workflows/test.yml.
+tasks:
+  test:
+    desc: Test the Rust workspace, no broker client compiled (arguments after --)
+    cmds: ['cargo test --workspace -j {{.JOBS | default "2"}} {{.CLI_ARGS}}']
+
+  test:all:
+    desc: Test the Rust workspace with every provider transport
+    cmds: ['cargo test --workspace --all-features -j {{.JOBS | default "2"}} {{.CLI_ARGS}}']
+
+  lint:
+    desc: Clippy on every target, warnings are errors
+    cmds: ['cargo clippy --workspace --all-targets -j {{.JOBS | default "2"}} -- -D warnings']
+
+  fmt:
+    desc: Format the Rust code
+    cmds: ['cargo fmt --all']
+
+  fmt:check:
+    desc: Fail when the Rust code is not formatted
+    cmds: ['cargo fmt --all -- --check']
+
+  check:
+    desc: fmt:check, lint and test, one after another
+    cmds:
+      - task: fmt:check
+      - task: lint
+        vars: { JOBS: '{{.JOBS}}' }
+      - task: test
+        vars: { JOBS: '{{.JOBS}}' }
